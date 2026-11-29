@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "LeetLock",
+  "version": "1.0.0",
+  "description": "Blocks the sites you choose until you solve a coding problem.",
+  "permissions": ["storage", "activeTab"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "LeetLock"
+  },
+  "options_page": "options.html",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["kick.js", "content.js"],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ],
+  "sandbox": {
+    "pages": ["challenge.html"]
+  },
+  "content_security_policy": {
+    "sandbox": "sandbox allow-scripts; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; worker-src blob:; child-src blob:; object-src 'none'"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["challenge.html", "challenge.js", "problems.js", "highlight.js"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

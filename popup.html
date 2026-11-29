@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { width: 240px; font: 14px/1.4 -apple-system, BlinkMacSystemFont, sans-serif; padding: 14px; margin: 0; color: #1a1d24; }
+  .host { font-weight: 700; margin-bottom: 10px; word-break: break-all; }
+  button { width: 100%; border: 0; border-radius: 8px; padding: 9px; font-weight: 600; cursor: pointer; margin-top: 6px; }
+  #toggle { background: #2563eb; color: white; }
+  #toggle.on { background: #dc2626; }
+  #opts { background: #eef0f4; color: #333; }
+  #locknow { background: #111827; color: white; }
+  #locknow[hidden] { display: none; }
+  #status { font-size: 12px; color: #667; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="host" id="host">…</div>
+<button id="locknow" hidden>🔒 Block now</button>
+<button id="toggle">Block this site</button>
+<button id="opts">Settings</button>
+<div id="status"></div>
+<script src="popup.js"></script>
+</body>
+</html>
