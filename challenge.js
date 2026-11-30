@@ -24,7 +24,11 @@ langSel.value = lang;
 
 // ---------- Problem display ----------
 
-const snake = (s) => s.replace(/[A-Z]/g, (c) => "_" + c.toLowerCase());
+// camelCase -> snake_case, keeping acronyms together (evalRPN -> eval_rpn, lengthOfLIS -> length_of_lis).
+const snake = (s) => s
+  .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+  .replace(/([A-Z]+)([A-Z][a-z])/g, "$1_$2")
+  .toLowerCase();
 const fnName = () => (lang === "python" ? snake(problem.fn) : problem.fn);
 
 function starterFor(p) {
