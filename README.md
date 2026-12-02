@@ -5,7 +5,7 @@ A Chrome extension that covers the sites you pick with a full-screen lock. You o
 ## Features
 - **Lock any site or part of one.** `reddit.com` blocks the whole site and its subdomains. `youtube.com/shorts` blocks every URL starting with that path.
 - **Solve to unlock.** One of 28 LeetCode-style problems from the NeetCode 150 (8 Easy, 18 Medium, 2 Hard), in JavaScript or Python. Pass every test and the site unlocks for 30 minutes (configurable), then locks again.
-- **Always allow what's worth it.** Add `youtube.com/@alexhormozi` to Always allowed and that channel's page and videos stay open while the rest of YouTube is locked. Video pages are matched by reading the channel from the page.
+- **Always allow what's worth it.** Add `youtube.com/@alexhormozi` to Always allowed and that channel's page and videos stay open while the rest of YouTube is locked. Video pages are matched by reading the channel from the page. When YouTube is locked, the lock screen shows a button for each allowed channel so you can go straight there without solving.
 - **Shorts and Reels are always blocked.** Opening one plays a kick-out animation and sends you to the home page, even while the site is unlocked.
 - **Weakening your setup costs a solve.** Removing a blocked site, removing an always-blocked entry, adding an always-allowed entry, raising the unlock time, or clicking Unblock in the popup all open a problem first. Adding blocks is free.
 - **Block now.** End an unlock early from the popup.

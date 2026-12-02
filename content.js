@@ -9,6 +9,7 @@
   let relockTimer = null;
   let lockedSite = null;
   let kicking = false;
+  let shortcuts = []; // [{ label, url }] offered on the current lock screen
   const DEFAULT_ALWAYS_BLOCKED = ["youtube.com/shorts", "instagram.com/reel"];
 
   // An entry is a domain ("youtube.com") or a domain plus a path prefix ("youtube.com/shorts").
@@ -82,11 +83,27 @@
       relockTimer = setTimeout(check, soonest - Date.now() + 50);
       return;
     }
-    lock(stillLocked, unlockMinutes, language);
+    lock(stillLocked, unlockMinutes, language, shortcutsFor(allowed));
   }
 
-  function lock(site, unlockMinutes, language) {
+  // Allowed entries on this same site become one-click buttons on the lock screen,
+  // so you can reach an allowed channel without typing its URL.
+  function shortcutsFor(allowed) {
+    return allowed
+      .filter((entry) => entry.includes("/") && matchesAt(entry.slice(0, entry.indexOf("/")), location.hostname, "/"))
+      .map((entry) => {
+        const path = entry.slice(entry.indexOf("/"));
+        const isYoutubeChannel = /(^|\.)youtube\.com$/.test(location.hostname) && /^\/@[^/]+$/.test(path);
+        return {
+          label: path.replace(/^\//, ""),
+          url: location.origin + path + (isYoutubeChannel ? "/videos" : ""),
+        };
+      });
+  }
+
+  function lock(site, unlockMinutes, language, offered = []) {
     lockedSite = site;
+    shortcuts = offered;
     if (overlay && document.documentElement.contains(overlay)) return;
 
     overlay = document.createElement("div");
@@ -101,6 +118,7 @@
 
     frame = document.createElement("iframe");
     const params = new URLSearchParams({ site, minutes: String(unlockMinutes), lang: language });
+    if (offered.length) params.set("shortcuts", JSON.stringify(offered.map((s) => s.label)));
     frame.src = chrome.runtime.getURL("challenge.html") + "#" + params.toString();
     frame.setAttribute("style", "width:100%;height:100%;border:0;display:block;");
     overlay.appendChild(frame);
@@ -131,8 +149,14 @@
   }
 
   window.addEventListener("message", async (e) => {
-    if (!frame || e.source !== frame.contentWindow) return;
-    if (!e.data || e.data.type !== "leetlock-solved") return;
+    if (!frame || e.source !== frame.contentWindow || !e.data) return;
+    // A shortcut button sends only its index; the URL comes from our own allowed list.
+    if (e.data.type === "leetlock-go") {
+      const target = shortcuts[e.data.index];
+      if (target) location.assign(target.url);
+      return;
+    }
+    if (e.data.type !== "leetlock-solved") return;
     const { unlockMinutes = 30 } = await chrome.storage.sync.get("unlockMinutes");
     const site = lockedSite;
     if (!site) return unlock();

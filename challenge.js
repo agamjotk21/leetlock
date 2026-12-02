@@ -9,6 +9,21 @@ if (params.get("mode") === "settings") {
 } else {
   document.getElementById("site").textContent = params.get("site") || "This site";
   document.getElementById("mins").textContent = params.get("minutes") || "30";
+
+  // Buttons for your Always allowed entries on this site (e.g. a YouTube channel).
+  // Clicking sends only the button's index; the page looks up the real URL itself.
+  let offered = [];
+  try { offered = JSON.parse(params.get("shortcuts") || "[]"); } catch {}
+  if (offered.length) {
+    const list = document.getElementById("sc-list");
+    offered.forEach((label, index) => {
+      const b = document.createElement("button");
+      b.textContent = `${label} →`;
+      b.onclick = () => parent.postMessage({ type: "leetlock-go", index }, "*");
+      list.appendChild(b);
+    });
+    document.getElementById("shortcuts").hidden = false;
+  }
 }
 
 const $ = (id) => document.getElementById(id);
