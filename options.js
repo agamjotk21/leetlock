@@ -2,6 +2,7 @@ const sitesEl = document.getElementById("sites");
 const minsEl = document.getElementById("mins");
 const langEl = document.getElementById("lang");
 const alwaysEl = document.getElementById("always");
+const allowedEl = document.getElementById("allowed");
 const statusEl = document.getElementById("saved");
 const DEFAULT_ALWAYS_BLOCKED = ["youtube.com/shorts", "instagram.com/reel"];
 
@@ -21,11 +22,13 @@ function readForm() {
   // An entry can't be both: if it's always blocked, drop it from the unlockable list.
   const sites = clean(sitesEl.value).filter((s) => !alwaysBlocked.includes(s));
   const unlockMinutes = Math.max(1, Math.min(1440, parseInt(minsEl.value, 10) || 30));
-  return { sites, alwaysBlocked, unlockMinutes };
+  const allowed = clean(allowedEl.value);
+  return { sites, alwaysBlocked, unlockMinutes, allowed };
 }
 
 // Returns a description of how `form` loosens the saved settings, or "" if it doesn't.
-function loosening(form, { checkMinutes = true } = {}) {
+// While typing we only guard removals; unlock time and new allowed entries are checked at Save.
+function loosening(form, { checkMinutes = true, checkAllowed = true } = {}) {
   const reasons = [];
   const stillBlocked = new Set([...form.sites, ...form.alwaysBlocked]);
   const removed = saved.sites.filter((s) => !stillBlocked.has(s));
@@ -35,12 +38,15 @@ function loosening(form, { checkMinutes = true } = {}) {
   if (checkMinutes && form.unlockMinutes > saved.unlockMinutes) {
     reasons.push(`raise the unlock time to ${form.unlockMinutes} min`);
   }
+  const newlyAllowed = form.allowed.filter((s) => !saved.allowed.includes(s));
+  if (checkAllowed && newlyAllowed.length) reasons.push(`always allow ${newlyAllowed.join(", ")}`);
   return reasons.join(" and ");
 }
 
-chrome.storage.sync.get(["sites", "unlockMinutes", "language", "alwaysBlocked"]).then(
-  ({ sites = [], unlockMinutes = 30, language = "javascript", alwaysBlocked = DEFAULT_ALWAYS_BLOCKED }) => {
-    saved = { sites, alwaysBlocked, unlockMinutes };
+chrome.storage.sync.get(["sites", "unlockMinutes", "language", "alwaysBlocked", "allowed"]).then(
+  ({ sites = [], unlockMinutes = 30, language = "javascript", alwaysBlocked = DEFAULT_ALWAYS_BLOCKED, allowed = [] }) => {
+    saved = { sites, alwaysBlocked, unlockMinutes, allowed };
+    allowedEl.value = allowed.join("\n");
     sitesEl.value = sites.join("\n");
     alwaysEl.value = alwaysBlocked.join("\n");
     minsEl.value = unlockMinutes;
@@ -69,7 +75,7 @@ const lastGood = new Map();
 for (const el of [sitesEl, alwaysEl]) {
   el.addEventListener("input", () => {
     if (!saved || editPass) return lastGood.set(el, el.value);
-    const why = loosening(readForm(), { checkMinutes: false });
+    const why = loosening(readForm(), { checkMinutes: false, checkAllowed: false });
     if (!why) return lastGood.set(el, el.value);
 
     // Undo the edit and ask for a solve. If solved, re-apply exactly what was typed.
@@ -94,6 +100,7 @@ async function commit() {
   editPass = false;
   sitesEl.value = form.sites.join("\n");
   alwaysEl.value = form.alwaysBlocked.join("\n");
+  allowedEl.value = form.allowed.join("\n");
   minsEl.value = form.unlockMinutes;
   lastGood.set(sitesEl, sitesEl.value);
   lastGood.set(alwaysEl, alwaysEl.value);

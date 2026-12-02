@@ -12,20 +12,47 @@
   const DEFAULT_ALWAYS_BLOCKED = ["youtube.com/shorts", "instagram.com/reel"];
 
   // An entry is a domain ("youtube.com") or a domain plus a path prefix ("youtube.com/shorts").
-  // Domains also cover subdomains; a path blocks every URL whose path starts with it.
-  const matches = (entry) => {
+  // Domains also cover subdomains; a path matches every URL whose path starts with it.
+  // `whole` makes the path match only at a "/" boundary, so "/@alex" doesn't also allow "/@alexfans".
+  const matchesAt = (entry, hostname, pathname, whole = false) => {
     const s = entry.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "");
     const slash = s.indexOf("/");
     const site = slash < 0 ? s : s.slice(0, slash);
     const prefix = slash < 0 ? "" : s.slice(slash).replace(/\/+$/, "");
-    const host = location.hostname.toLowerCase().replace(/^www\./, "");
+    const host = hostname.toLowerCase().replace(/^www\./, "");
     if (!site || !(host === site || host.endsWith("." + site))) return false;
-    return !prefix || location.pathname.toLowerCase().startsWith(prefix);
+    const path = pathname.toLowerCase();
+    if (!prefix) return true;
+    return whole ? path === prefix || path.startsWith(prefix + "/") : path.startsWith(prefix);
   };
+  const matches = (entry) => matchesAt(entry, location.hostname, location.pathname);
+
+  // On a YouTube video, the URL (/watch?v=...) doesn't say whose video it is, so read the
+  // channel link from the page. Only trust it once YouTube's player shows this same video,
+  // so a stale channel from the previous video can't slip through during in-page navigation.
+  function youtubeChannelPaths() {
+    if (!/(^|\.)youtube\.com$/.test(location.hostname) || location.pathname !== "/watch") return [];
+    const videoId = new URLSearchParams(location.search).get("v");
+    const watch = document.querySelector("ytd-watch-flexy");
+    if (!videoId || !watch || watch.getAttribute("video-id") !== videoId) return [];
+    const links = document.querySelectorAll(
+      "ytd-watch-metadata #owner a[href], ytd-video-owner-renderer a[href], #upload-info a[href]"
+    );
+    const paths = new Set();
+    for (const a of links) {
+      const path = new URL(a.getAttribute("href"), location.origin).pathname;
+      if (/^\/(@[^/]+|channel\/[^/]+|c\/[^/]+|user\/[^/]+)/.test(path)) paths.add(path);
+    }
+    return [...paths];
+  }
+
+  const isAllowed = (allowed) =>
+    [location.pathname, ...youtubeChannelPaths()].some((path) =>
+      allowed.some((entry) => matchesAt(entry, location.hostname, path, true)));
 
   async function check() {
-    const { sites = [], unlockMinutes = 30, language = "javascript", alwaysBlocked = DEFAULT_ALWAYS_BLOCKED } =
-      await chrome.storage.sync.get(["sites", "unlockMinutes", "language", "alwaysBlocked"]);
+    const { sites = [], unlockMinutes = 30, language = "javascript", alwaysBlocked = DEFAULT_ALWAYS_BLOCKED, allowed = [] } =
+      await chrome.storage.sync.get(["sites", "unlockMinutes", "language", "alwaysBlocked", "allowed"]);
 
     // Always-blocked paths (Shorts, Reels) can't be unlocked: send the tab to the site's home page.
     if (alwaysBlocked.some(matches)) {
@@ -42,6 +69,9 @@
 
     const hits = sites.filter(matches);
     if (!hits.length) return unlock();
+
+    // Always-allowed entries (a channel you want to keep watching) beat regular blocks.
+    if (isAllowed(allowed)) return unlock();
 
     const { unlocks = {} } = await chrome.storage.local.get("unlocks");
     const stillLocked = hits.find((s) => !((unlocks[s] || 0) > Date.now()));
@@ -116,10 +146,14 @@
   document.addEventListener("play", (e) => { if (overlay || kicking) e.target.pause(); }, true);
 
   // YouTube and Instagram change pages without reloading, so watch the URL.
+  // On YouTube videos, also re-check once the channel for the current video shows up.
   let lastUrl = location.href;
+  let lastChannels = "";
   setInterval(() => {
-    if (location.href !== lastUrl) {
+    const channels = youtubeChannelPaths().join(" ");
+    if (location.href !== lastUrl || channels !== lastChannels) {
       lastUrl = location.href;
+      lastChannels = channels;
       check();
     }
   }, 300);

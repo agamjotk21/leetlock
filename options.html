@@ -27,6 +27,9 @@
 <label for="always">Always blocked</label>
 <small>Same format, but these can never be unlocked. Visiting one sends you to the site's home page. Solving a problem doesn't unblock them.</small>
 <textarea id="always" style="height:100px"></textarea>
+<label for="allowed">Always allowed</label>
+<small>Same format. These stay open even when the rest of the site is locked, e.g. <code>youtube.com/@alexhormozi</code> allows that channel's page and every video it uploaded. Always blocked still wins, so Shorts stay blocked. Adding an entry needs a solve; removing one is free.</small>
+<textarea id="allowed" style="height:100px" placeholder="youtube.com/@alexhormozi"></textarea>
 <label for="mins">Unlock for (minutes) after solving</label>
 <input id="mins" type="number" min="1" max="1440">
 <label for="lang">Default language</label>
@@ -36,7 +39,7 @@
 </select>
 <small>You can still switch languages on the lock screen.</small>
 <div><button id="save">Save</button><span id="saved"></span></div>
-<div class="note">🔒 Adding blocks is free. Removing a saved entry or raising the unlock time means solving a problem first.</div>
+<div class="note">🔒 Adding blocks is free. Removing a blocked entry, adding an allowed one, or raising the unlock time means solving a problem first.</div>
 <script src="options.js"></script>
 </body>
 </html>
